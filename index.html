@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marketpulse5 — Trading Terminal</title>
+  <style>
+    :root {
+      --bg: #090d14;
+      --surface: #111824;
+      --surface-2: #172132;
+      --border: #243247;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #2563eb;
+      --buy: #16a34a;
+      --sell: #dc2626;
+      --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(37, 99, 235, 0.16), transparent 42%),
+        radial-gradient(circle at 85% 10%, rgba(56, 189, 248, 0.10), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+      background: rgba(17, 24, 36, 0.92);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #fff;
+      letter-spacing: 0.04em;
+      overflow: hidden;
+      position: relative;
+    }
+    .logo-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: relative;
+      z-index: 2;
+    }
+    .logo-badge span {
+      position: absolute;
+      z-index: 1;
+    }
+    .brand-name { font-weight: 700; font-size: 1.05rem; letter-spacing: 0.01em; }
+    .brand-tag { font-size: 0.76rem; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn.mode-live {
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fcd34d;
+    }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 900px) {
+      .container { grid-template-columns: 270px 1fr 290px; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .panel-head {
+      padding: 11px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .badge.live {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .watch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 14px;
+      border-bottom: 1px solid rgba(36, 50, 71, 0.65);
+      cursor: pointer;
+    }
+    .watch-row:last-child { border-bottom: 0; }
+    .watch-row:hover { background: rgba(255, 255, 255, 0.03); }
+    .watch-row.active { background: rgba(56, 189, 248, 0.12); }
+    .sym-name { font-weight: 700; font-size: 0.92rem; }
+    .sym-sub { font-size: 0.72rem; color: var(--muted); }
+    .quotes { text-align: right; font-variant-numeric: tabular-nums; font-size: 0.84rem; }
+    .bid { color: #f87171; margin-right: 6px; }
+    .ask { color: #4ade80; }
+    .chart-wrap { padding: 14px; }
+    .chart-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .pair-title { font-size: 1.35rem; font-weight: 800; margin: 0; }
+    .pair-meta { font-size: 0.82rem; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .tf-group { display: flex; gap: 5px; }
+    .tf-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tf-btn.active {
+      background: var(--accent-2);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    canvas {
+      width: 100%;
+      height: 270px;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #070b11;
+    }
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .stat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .stat-k { font-size: 0.72rem; color: var(--muted); }
+    .stat-v { font-size: 0.92rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .ticket { padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+    label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+    select, input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .order-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+    .sell-btn, .buy-btn {
+      border: 0;
+      border-radius: 9px;
+      padding: 11px;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .sell-btn { background: var(--sell); }
+    .buy-btn { background: var(--buy); }
+    .log-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 0.78rem;
+      color: #bae6fd;
+      min-height: 54px;
+    }
+    .footer {
+      max-width: 1180px;
+      margin: 4px auto 28px;
+      padding: 0 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">
+        <span>MP5</span>
+        <img src="./logo.jpg" alt="Marketpulse5" onerror="this.style.display='none'" />
+      </div>
+      <div>
+        <div class="brand-name">Marketpulse5</div>
+        <div class="brand-tag">Multi-Asset Terminal • Web Face</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="modeToggle" type="button">Demo Account</button>
+      <a class="btn" id="cashierLink" href="#" target="_blank" rel="noopener">Cashier</a>
+      <a class="btn primary" id="partnerLink" href="#" target="_blank" rel="noopener">Open Account</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <div class="panel-head">
+        <span>Market Watch</span>
+        <span>Bid / Ask</span>
+      </div>
+      <div id="watchlist"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <span>Live Preview Chart</span>
+        <span id="spreadPill">Spread —</span>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-top">
+          <div>
+            <h1 class="pair-title" id="pairTitle">XAUUSD</h1>
+            <div class="pair-meta" id="pairMeta">Loading quotes...</div>
+          </div>
+          <div class="tf-group" id="tfGroup">
+            <button class="tf-btn" data-tf="M1">M1</button>
+            <button class="tf-btn active" data-tf="M5">M5</button>
+            <button class="tf-btn" data-tf="M15">M15</button>
+            <button class="tf-btn" data-tf="H1">H1</button>
+            <button class="tf-btn" data-tf="D1">D1</button>
+          </div>
+        </div>
+        <canvas id="chartCanvas" width="760" height="270"></canvas>
+        <div class="stats-strip">
+          <div class="stat">
+            <div class="stat-k">Session High</div>
+            <div class="stat-v" id="highVal">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-k">Session Low</div>
+            <div class="stat-v" id="lowVal">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-k">Balance (Preview)</div>
+            <div class="stat-v" id="balVal">$10,000.00</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-head">
+        <span>Order Ticket</span>
+        <span class="badge" id="acctBadge">DEMO</span>
+      </div>
+      <div class="ticket">
+        <div>
+          <label for="orderType">Order Type</label>
+          <select id="orderType">
+            <option>Market Execution</option>
+            <option>Buy Limit</option>
+            <option>Sell Stop</option>
+          </select>
+        </div>
+        <div>
+          <label for="lots">Lot Size</label>
+          <input id="lots" type="number" step="0.01" min="0.01" value="0.10" />
+        </div>
+        <div>
+          <label for="sl">Stop Loss (Points)</label>
+          <input id="sl" type="number" step="10" min="0" value="250" />
+        </div>
+        <div class="order-btns">
+          <button class="sell-btn" id="sellBtn" type="button">Sell</button>
+          <button class="buy-btn" id="buyBtn" type="button">Buy</button>
+        </div>
+        <div class="log-box" id="orderLog">
+          Preview mode active. Connect your broker bridge or use the partner portal for live execution.
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    Risk disclosure: Trading leveraged instruments carries significant risk of loss. Affiliate disclosure: Partner and cashier links may generate a commission or markup.
+  </footer>
+
+  <script>
+    const CONFIG = {
+      cashierUrl: "https://example.com/cashier",
+      partnerUrl: "https://example.com/signup"
+    };
+
+    document.getElementById("cashierLink").href = CONFIG.cashierUrl;
+    document.getElementById("partnerLink").href = CONFIG.partnerUrl;
+
+    const assets = [
+      { code: "XAUUSD", name: "Gold vs US Dollar", bid: 2642.40, ask: 2642.85, digits: 2 },
+      { code: "EURUSD", name: "Euro vs US Dollar", bid: 1.08420, ask: 1.08436, digits: 5 },
+      { code: "GBPUSD", name: "British Pound vs USD", bid: 1.27110, ask: 1.27134, digits: 5 },
+      { code: "USDJPY", name: "US Dollar vs Yen", bid: 156.82, ask: 156.86, digits: 2 },
+      { code: "US30",   name: "Dow Index CFD", bid: 42910.0, ask: 42915.0, digits: 1 }
+    ];
+
+    let active = assets[0];
+    let isDemo = true;
+    const histories = assets.map(a =>
+      Array.from({ length: 55 }, (_, i) => a.bid + Math.sin(i * 0.28) * (a.bid * 0.0018))
+    );
+
+    const watchEl = document.getElementById("watchlist");
+    const canvas = document.getElementById("chartCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function renderWatch() {
+      watchEl.innerHTML = "";
+      assets.forEach((a) => {
+        const row = document.createElement("div");
+        row.className = "watch-row" + (a.code === active.code ? " active" : "");
+        row.innerHTML = `
+          <div>
+            <div class="sym-name">${a.code}</div>
+            <div class="sym-sub">${a.name}</div>
+          </div>
+          <div class="quotes">
+            <span class="bid">${a.bid.toFixed(a.digits)}</span>
+            <span class="ask">${a.ask.toFixed(a.digits)}</span>
+          </div>`;
+        row.onclick = () => {
+          active = a;
+          renderWatch();
+          renderChart();
+        };
+        watchEl.appendChild(row);
+      });
+
+      document.getElementById("pairTitle").textContent = active.code;
+      document.getElementById("pairMeta").textContent =
+        `Bid ${active.bid.toFixed(active.digits)}  •  Ask ${active.ask.toFixed(active.digits)}`;
+      const spread = (active.ask - active.bid).toFixed(active.digits);
+      document.getElementById("spreadPill").textContent = `Spread ${spread}`;
+    }
+
+    function renderChart() {
+      const idx = assets.findIndex(a => a.code === active.code);
+      const data = histories[idx];
+      const min = Math.min(...data);
+      const max = Math.max(...data);
+      const pad = 20;
+
+      document.getElementById("highVal").textContent = max.toFixed(active.digits);
+      document.getElementById("lowVal").textContent = min.toFixed(active.digits);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "#172234";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 5; i++) {
+        const y = (canvas.height / 5) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, "rgba(56, 189, 248, 0.28)");
+      grad.addColorStop(1, "rgba(56, 189, 248, 0.0)");
+
+      ctx.beginPath();
+      data.forEach((v, i) => {
+        const x = pad + (i / (data.length - 1)) * (canvas.width - pad * 2);
+        const norm = max === min ? 0.5 : (v - min) / (max - min);
+        const y = canvas.height - pad - norm * (canvas.height - pad * 2);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.lineTo(canvas.width - pad, canvas.height - pad);
+      ctx.lineTo(pad, canvas.height - pad);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+
+    setInterval(() => {
+      assets.forEach((a, i) => {
+        const step = (Math.random() - 0.49) * Math.pow(10, -a.digits) * (a.digits === 5 ? 24 : 18);
+        a.bid = Math.max(0.0001, a.bid + step);
+        a.ask = a.bid + Math.pow(10, -a.digits) * (a.digits === 5 ? 16 : 4);
+        histories[i].push(a.bid);
+        if (histories[i].length > 60) histories[i].shift();
+      });
+      renderWatch();
+      renderChart();
+    }, 1600);
+
+    document.getElementById("modeToggle").onclick = (e) => {
+      isDemo = !isDemo;
+      const badge = document.getElementById("acctBadge");
+      const bal = document.getElementById("balVal");
+      if (isDemo) {
+        e.target.textContent = "Demo Account";
+        e.target.classList.remove("mode-live");
+        badge.textContent = "DEMO";
+        badge.classList.remove("live");
+        bal.textContent = "$10,000.00";
+      } else {
+        e.target.textContent = "Live Label";
+        e.target.classList.add("mode-live");
+        badge.textContent = "LIVE";
+        badge.classList.add("live");
+        bal.textContent = "Connect Bridge";
+      }
+    };
+
+    document.querySelectorAll(".tf-btn").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tf-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderChart();
+      };
+    });
+
+    function logOrder(side) {
+      const lots = document.getElementById("lots").value || "0.10";
+      const type = document.getElementById("orderType").value;
+      const sl = document.getElementById("sl").value || "0";
+      document.getElementById("orderLog").textContent =
+        `${side} ${lots} ${active.code} (${type}, SL ${sl} pts) recorded in UI preview.`;
+    }
+
+    document.getElementById("buyBtn").onclick = () => logOrder("BUY");
+    document.getElementById("sellBtn").onclick = () => logOrder("SELL");
+
+    renderWatch();
+    renderChart();
+  </script>
+</body>
+</html>
